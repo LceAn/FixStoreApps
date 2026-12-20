@@ -1,6 +1,10 @@
-# 商店应用守护 · StoreAppGuard
+<p align="center">
+  <img src="assets/logo.png" width="120" alt="StoreAppGuard">
+</p>
+<h1 align="center">商店应用守护 · StoreAppGuard</h1>
+<p align="center">自动修复并持续守护打不开的 Windows 商店应用（UWP / MSIX）</p>
 
-自动修复并持续守护 Windows 商店应用（UWP / MSIX）**打不开、点了没反应、启动报错弹窗**的问题。
+商店应用**打不开、点了没反应、启动报错弹窗**，StoreAppGuard 来管。
 
 典型症状：重启或商店更新之后，某个应用打不开，系统弹出一个错误框，事件日志 `Microsoft-Windows-AppModel-Runtime/Admin` 里是：
 
@@ -118,6 +122,8 @@ StoreAppGuard\build.bat
 
 用 Windows 自带的 .NET Framework 编译器（`csc.exe`）编译，不需要安装任何 SDK，产物是 `StoreAppGuard\StoreAppGuard.exe` 一个文件。界面用 WPF 写，XAML 作为资源嵌进 exe，在运行时加载。
 
+logo 的矢量数据在 `assets\LogoArt.cs`，改完运行 `assets\make-logo.ps1` 就能重新生成 SVG、PNG 和 exe 用的多尺寸图标（同样只要 Windows 自带的 GDI+）。
+
 源码结构：
 
 | 文件 | 内容 |
@@ -128,10 +134,17 @@ StoreAppGuard\build.bat
 | `Engine.Info.cs` | 包信息查询、入口解析、进程探测 |
 | `Engine.Tools.cs` | 系统环境检查、全部重新注册 |
 | `ViewModel.cs` / `MainWindow.xaml` / `Theme.xaml` | 界面 |
-| `MainWindow.cs` / `Theme.cs` / `TrayIcon.cs` | 窗口、主题、托盘图标 |
+| `MainWindow.cs` / `Theme.cs` / `TrayIcon.cs` / `Logo.cs` | 窗口、主题、托盘图标、logo |
 | `Interop.cs` | Win32 调用 |
+| `assets/` | logo：矢量数据 `LogoArt.cs`、生成脚本、SVG、PNG |
 
 ## 更新日志
+
+**v2.0.1（2026-12）**
+
+- 有了 logo 和应用图标：exe、任务栏、窗口标题栏、「关于」卡片
+- 托盘图标换成与 logo 同一条轮廓的盾形（颜色仍然表示状态：绿勾 / 橙环 / 灰色暂停 / 红色感叹号）
+- 更正 README 里几处不准确的说明
 
 **v2.0.0（2026-12）— 重写**
 

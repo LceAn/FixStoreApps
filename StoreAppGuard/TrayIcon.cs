@@ -125,7 +125,8 @@ namespace StoreAppGuard
     }
 
     // ============================================================
-    //  Tray icon artwork, drawn at run time
+    //  Tray icon artwork, drawn at run time.
+    //  The shape is the bag / shield of the logo (assets\LogoArt.cs); only the colour changes with the state.
     // ============================================================
     internal static class TrayArt
     {
@@ -153,56 +154,122 @@ namespace StoreAppGuard
             if (cache == null) cache = new Icon[4];
             int i = (int)state;
             if (cache[i] != null) return cache[i];
-            cache[i] = Draw(state, Math.Max(32, TraySize * 2));
+            // 托盘尺寸的 2 倍: 高 DPI 下系统要更大的图时不用临时放大
+            cache[i] = FromBitmap(Render(state, Math.Max(32, TraySize * 2)));
             return cache[i];
         }
 
-        private static Icon Draw(TrayState state, int size)
+        private static Icon FromBitmap(Bitmap bmp)
         {
-            using (Bitmap bmp = new Bitmap(size, size))
-            using (Graphics g = Graphics.FromImage(bmp))
+            try { return Icon.FromHandle(bmp.GetHicon()); }
+            finally { bmp.Dispose(); }
+        }
+
+        /// <summary>画出指定状态的托盘图标 (供 Get 调用, 也方便单独渲染出来检查).</summary>
+        internal static Bitmap Render(TrayState state, int size)
+        {
+            // 4 倍超采样再缩小: 16 px 下边缘和里面的符号才是干净的
+            const int ss = 4;
+            using (Bitmap big = new Bitmap(size * ss, size * ss, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.Clear(Color.Transparent);
-                float s = size;
-                Color fill;
+                using (Graphics g = Graphics.FromImage(big))
+                {
+                    g.Clear(Color.Transparent);
+                    Draw(g, state, size * ss);
+                }
+                Bitmap small = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                using (Graphics g2 = Graphics.FromImage(small))
+                using (System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes())
+                {
+                    g2.CompositingQuality = CompositingQuality.HighQuality;
+                    g2.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g2.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    ia.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);
+                    g2.DrawImage(big, new Rectangle(0, 0, size, size), 0, 0, big.Width, big.Height, GraphicsUnit.Pixel, ia);
+                }
+                return small;
+            }
+        }
+
+        //  轮廓: 与 logo 的袋身是同一条曲线 (256 设计空间里的坐标, 见 assets\LogoArt.cs 的 Body). 第一个数是段类型: 1 直线, 3 贝塞尔
+        private static readonly float[] ShapeStart = { 74f, 78f };
+        private static readonly float[][] Shape =
+        {
+            new float[] { 1, 182, 78, 0, 0, 0, 0 },
+            new float[] { 3, 192, 78, 198, 84, 198, 94 },
+            new float[] { 3, 198, 110, 200, 122, 203, 134 },
+            new float[] { 3, 196, 178, 166, 201, 128, 214 },
+            new float[] { 3, 90, 201, 60, 178, 53, 134 },
+            new float[] { 3, 56, 122, 58, 110, 58, 94 },
+            new float[] { 3, 58, 84, 64, 78, 74, 78 },
+        };
+
+        /// <summary>袋身宽 150 (x 53..203), 中心 (128, 146). 占满图标宽度的 94%.</summary>
+        private static GraphicsPath Shield(float s)
+        {
+            float k = s * 0.94f / 150f;
+            float ox = s / 2f - 128f * k, oy = s / 2f - 146f * k;
+            GraphicsPath p = new GraphicsPath(FillMode.Winding);
+            PointF prev = new PointF(ox + ShapeStart[0] * k, oy + ShapeStart[1] * k);
+            p.StartFigure();
+            foreach (float[] r in Shape)
+            {
+                // 直线行的终点在第 1、2 列, 贝塞尔行的终点在第 5、6 列
+                PointF end = r[0] == 3 ? new PointF(ox + r[5] * k, oy + r[6] * k) : new PointF(ox + r[1] * k, oy + r[2] * k);
+                if (r[0] == 3) p.AddBezier(prev, new PointF(ox + r[1] * k, oy + r[2] * k), new PointF(ox + r[3] * k, oy + r[4] * k), end);
+                else p.AddLine(prev, end);
+                prev = end;
+            }
+            p.CloseFigure();
+            return p;
+        }
+
+        private static void Draw(Graphics g, TrayState state, float s)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.CompositingQuality = CompositingQuality.HighQuality;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            Color fill;
+            switch (state)
+            {
+                case TrayState.Busy: fill = Color.FromArgb(0xFF, 0xD9, 0x7A, 0x00); break;
+                case TrayState.Paused: fill = Color.FromArgb(0xFF, 0x8A, 0x8F, 0x98); break;
+                case TrayState.Attention: fill = Color.FromArgb(0xFF, 0xC4, 0x2B, 0x1C); break;
+                default: fill = Color.FromArgb(0xFF, 0x1E, 0x9E, 0x4A); break;
+            }
+
+            using (GraphicsPath shield = Shield(s))
+            {
+                using (SolidBrush b = new SolidBrush(fill)) g.FillPath(b, shield);
+                // 白色描边, 让图标在任何任务栏底色上都清晰
+                using (Pen outline = new Pen(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF), s * 0.035f)) g.DrawPath(outline, shield);
+            }
+
+            // 袋身底是尖的, 符号的视觉中心比外框中心略高
+            float cx = s / 2f, cy = s / 2f - s * 0.03f;
+            using (Pen w = new Pen(Color.White, s * 0.10f))
+            {
+                w.StartCap = LineCap.Round; w.EndCap = LineCap.Round; w.LineJoin = LineJoin.Round;
                 switch (state)
                 {
-                    case TrayState.Busy: fill = Color.FromArgb(0xFF, 0xD9, 0x7A, 0x00); break;
-                    case TrayState.Paused: fill = Color.FromArgb(0xFF, 0x8A, 0x8F, 0x98); break;
-                    case TrayState.Attention: fill = Color.FromArgb(0xFF, 0xC4, 0x2B, 0x1C); break;
-                    default: fill = Color.FromArgb(0xFF, 0x1E, 0x9E, 0x4A); break;
+                    case TrayState.Busy:
+                        // 圆环 (进行中)
+                        g.DrawArc(w, cx - s * 0.20f, cy - s * 0.20f, s * 0.40f, s * 0.40f, -70, 275);
+                        break;
+                    case TrayState.Paused:
+                        g.DrawLine(w, cx - s * 0.075f, cy - s * 0.15f, cx - s * 0.075f, cy + s * 0.15f);
+                        g.DrawLine(w, cx + s * 0.075f, cy - s * 0.15f, cx + s * 0.075f, cy + s * 0.15f);
+                        break;
+                    case TrayState.Attention:
+                        g.DrawLine(w, cx, cy - s * 0.17f, cx, cy + s * 0.04f);
+                        using (SolidBrush dot = new SolidBrush(Color.White)) g.FillEllipse(dot, cx - s * 0.05f, cy + s * 0.11f, s * 0.10f, s * 0.10f);
+                        break;
+                    default:
+                        // 对勾: 与 logo 里的位置和比例一致
+                        g.DrawLine(w, cx - s * 0.2256f, cy - s * 0.0013f, cx - s * 0.0564f, cy + s * 0.1741f);
+                        g.DrawLine(w, cx - s * 0.0564f, cy + s * 0.1741f, cx + s * 0.2318f, cy - s * 0.158f);
+                        break;
                 }
-                float pad = s * 0.04f;
-                using (SolidBrush b = new SolidBrush(fill)) g.FillEllipse(b, pad, pad, s - 2 * pad, s - 2 * pad);
-                // 白色描边, 让图标在任何任务栏底色上都清晰
-                using (Pen outline = new Pen(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF), s * 0.035f))
-                    g.DrawEllipse(outline, pad, pad, s - 2 * pad, s - 2 * pad);
-
-                using (Pen w = new Pen(Color.White, s * 0.115f))
-                {
-                    w.StartCap = LineCap.Round; w.EndCap = LineCap.Round; w.LineJoin = LineJoin.Round;
-                    switch (state)
-                    {
-                        case TrayState.Busy:
-                            // 圆环 (进行中)
-                            g.DrawArc(w, s * 0.30f, s * 0.30f, s * 0.40f, s * 0.40f, -70, 275);
-                            break;
-                        case TrayState.Paused:
-                            g.DrawLine(w, s * 0.39f, s * 0.31f, s * 0.39f, s * 0.69f);
-                            g.DrawLine(w, s * 0.61f, s * 0.31f, s * 0.61f, s * 0.69f);
-                            break;
-                        case TrayState.Attention:
-                            g.DrawLine(w, s * 0.50f, s * 0.28f, s * 0.50f, s * 0.55f);
-                            g.FillEllipse(Brushes.White, s * 0.455f, s * 0.64f, s * 0.09f, s * 0.09f);
-                            break;
-                        default:
-                            g.DrawLine(w, s * 0.29f, s * 0.52f, s * 0.445f, s * 0.665f);
-                            g.DrawLine(w, s * 0.445f, s * 0.665f, s * 0.72f, s * 0.35f);
-                            break;
-                    }
-                }
-                return Icon.FromHandle(bmp.GetHicon());
             }
         }
     }

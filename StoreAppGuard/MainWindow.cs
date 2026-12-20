@@ -42,6 +42,7 @@ namespace StoreAppGuard
             this.vm = vm;
             this.app = app;
             Title = Program.MainTitle;
+            Icon = Art.Logo;                // 任务栏 / Alt+Tab 里的图标
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.CanResize;
             AllowsTransparency = false;      // 分层窗口会让系统背景材质失效

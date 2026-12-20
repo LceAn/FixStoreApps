@@ -1020,6 +1020,10 @@ namespace StoreAppGuard
         public string VersionText { get { return "StoreAppGuard v" + Engine.Version; } }
         public string UpdateText { get; private set; }
 
+        /// <summary>logo (标题栏 / 「关于」卡片), 经绑定交给 XAML: 松散 XAML 没法直接引用内嵌资源</summary>
+        public ImageSource LogoMark { get { return Art.Mark; } }
+        public ImageSource LogoTile { get { return Art.Logo; } }
+
         public int PollMinutes
         {
             get { return Engine.Settings.PollMinutes; }
