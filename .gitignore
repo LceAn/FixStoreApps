@@ -1,7 +1,11 @@
-# 运行日志与备份
+# 运行日志与数据文件 (都生成在 exe 旁边)
 logs/
 *.log
 guard-state.txt
+guard-settings.txt
+guard-stats.txt
+guard-window.txt
+stopped.flag
 
 # 数据目录改名备份
 *.bak-*

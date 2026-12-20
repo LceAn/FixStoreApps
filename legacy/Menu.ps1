@@ -82,7 +82,9 @@ while ($true) {
             }
         }
         '5' {
+            # 本菜单已归档到 legacy\ 目录: 新版守护程序在仓库的 StoreAppGuard\ 目录里
             $exe = Join-Path $scriptDir 'StoreAppGuard.exe'
+            if (-not (Test-Path $exe)) { $exe = Join-Path $scriptDir '..\StoreAppGuard\StoreAppGuard.exe' }
             if (-not (Test-Path $exe)) {
                 Write-Host "  [x] 没找到 StoreAppGuard.exe, 请先编译或从仓库下载" -ForegroundColor Red
             } elseif (Get-Process -Name StoreAppGuard -ErrorAction SilentlyContinue) {
