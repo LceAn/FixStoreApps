@@ -145,7 +145,7 @@ namespace StoreAppGuard
     // ============================================================
     internal sealed partial class Engine
     {
-        internal const string Version = "2.0.1";
+        internal const string Version = "2.0.2";
 
         private const string LogAppModel = "Microsoft-Windows-AppModel-Runtime/Admin";
         private const string LogTWinUI = "Microsoft-Windows-TWinUI/Operational";

@@ -98,7 +98,9 @@
     </Setter>
   </Style>
 
-  <!-- ================= 按钮 ================= -->
+  <!-- ================= 按钮 =================
+       这些控件都保持可以获取键盘焦点 (Tab 能走到, 空格 / 回车能按). 不要用 Focusable="False" 去掉点击后的焦点框:
+       WPF 只在用键盘导航时才显示焦点框, 鼠标点击不会显示; 而列表项一旦不可聚焦, 鼠标点击就不会选中. -->
   <Style x:Key="BtnBase" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource T1Brush}" />
     <Setter Property="Background" Value="{DynamicResource ControlBrush}" />
@@ -108,7 +110,6 @@
     <Setter Property="Height" Value="32" />
     <Setter Property="FontSize" Value="13" />
     <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Focusable" Value="False" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
     <Setter Property="Template">
       <Setter.Value>
@@ -162,7 +163,6 @@
     <Setter Property="Height" Value="32" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Foreground" Value="{DynamicResource T2Brush}" />
-    <Setter Property="Focusable" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
@@ -191,7 +191,6 @@
     <Setter Property="Height" Value="32" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Foreground" Value="{DynamicResource T1Brush}" />
-    <Setter Property="Focusable" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
@@ -229,7 +228,6 @@
   <!-- ================= 开关 ================= -->
   <Style x:Key="Toggle" TargetType="CheckBox">
     <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Focusable" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
@@ -263,11 +261,12 @@
   </Style>
 
   <!-- ================= 分段选择 (横向的 ListBox) =================
-       用 ListBox 而不是一组 RadioButton: 选中项可以双向绑定到整数, 程序里改了值界面也会跟着变 -->
+       用 ListBox 而不是一组 RadioButton: 选中项可以双向绑定到整数, 程序里改了值界面也会跟着变.
+       列表项必须保持可以获取焦点: 不可聚焦的 ListBoxItem 会吃掉鼠标按下事件却不选中 (键盘 / UI 自动化的选中不受影响). -->
   <Style x:Key="SegItem" TargetType="ListBoxItem">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{DynamicResource T2Brush}" />
-    <Setter Property="Focusable" Value="False" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
@@ -295,7 +294,6 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="3" />
-    <Setter Property="Focusable" Value="False" />
     <Setter Property="ItemContainerStyle" Value="{DynamicResource SegItem}" />
     <Setter Property="ItemsPanel">
       <Setter.Value>
@@ -322,7 +320,6 @@
   <!-- ================= 滑块 ================= -->
   <Style x:Key="Slider" TargetType="Slider">
     <Setter Property="Height" Value="24" />
-    <Setter Property="Focusable" Value="False" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Slider">
@@ -407,7 +404,7 @@
   <!-- ================= 列表 ================= -->
   <Style x:Key="ListItem" TargetType="ListBoxItem">
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Focusable" Value="False" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
@@ -417,6 +414,9 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource SegOnBrush}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -476,7 +476,7 @@
   <Style x:Key="NavItem" TargetType="ListBoxItem">
     <Setter Property="Height" Value="40" />
     <Setter Property="Margin" Value="0,1" />
-    <Setter Property="Focusable" Value="False" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Foreground" Value="{DynamicResource T2Brush}" />
     <Setter Property="Template">
       <Setter.Value>
